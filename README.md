@@ -6,7 +6,7 @@ Both teams start on **Auto**. Choose **Human** on either side to play against th
 
 Human vs bot matches, including skill tests, use fixed starts. The bot chooses its highest-rated move for the first 75 playable ticks, then resumes its usual settings. Bot vs bot kickoffs still vary.
 
-[Try v5.6.0 4.9B](https://bonk-io-bot.github.io/#v5.6.0-4900M) to start a mirror match. Choose **Human** on one side to play against it.
+[Try v5.7.0 425M](https://bonk-io-bot.github.io/#v5.7.0-425M) for ground play or [v5.6.0 4.9B](https://bonk-io-bot.github.io/#v5.6.0-4900M) for aerial play. Both links start a mirror match. Choose **Human** on one side to play against it.
 
 Use **Skill test** to estimate your rating, **Drills** to practice specific plays, **Training packs** to try [Medium](https://bonk-io-bot.github.io/#medium) (10 shots), [Impossible](https://bonk-io-bot.github.io/#impossible) (3 shots), or make your own pack, or **Watch replay** to open a recording locally.
 
