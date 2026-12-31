@@ -525,9 +525,13 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
     </button>
   </div>
   <div id="pack-library" class="pack-choices">
+    <button id="pack-medium" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+      <span>Medium<small id="pack-medium-count"></small></span>
+    </button>
     <button id="pack-impossible" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-      <span>Impossible<small id="pack-shot-count"></small></span>
+      <span>Impossible<small id="pack-impossible-count"></small></span>
     </button>
   </div>
   <div class="pack-row pack-bar">
@@ -21228,7 +21232,7 @@ function installAirSaves(el,sim,paint,benchmark,packs,freeze){
     return {frame,pause};
 }
 
-const impossiblePack = {"version":"bonk-training-2","name":"Impossible","drills":[{"kind":"shot","side":1,"seconds":0,"ball":{"x":62,"y":-63,"vx":-7.4,"vy":-1.5,"spin":0},"player":{"x":88,"y":87,"vx":-6,"vy":-2.6}},{"kind":"shot","side":1,"seconds":1,"ball":{"x":109,"y":2,"vx":-11.9,"vy":15,"spin":0},"player":{"x":-114,"y":215,"vx":-3.9,"vy":-2.7}},{"kind":"shot","side":1,"seconds":1,"ball":{"x":68,"y":-10,"vx":-3.7,"vy":5,"spin":0},"player":{"x":-253,"y":114,"vx":0.4,"vy":-15}}]};
+const premadePacks = {"medium":{"version":"bonk-training-2","name":"Medium","drills":[{"kind":"shot","side":1,"seconds":1,"ball":{"x":-19,"y":196,"vx":-2,"vy":0,"spin":0},"player":{"x":40,"y":215,"vx":-2.8,"vy":0}},{"kind":"shot","side":1,"seconds":1.5,"ball":{"x":-117,"y":196,"vx":-1.6,"vy":-0.1,"spin":0},"player":{"x":44,"y":215,"vx":-1.3,"vy":0}},{"kind":"shot","side":1,"seconds":0,"ball":{"x":-221,"y":155,"vx":2.2,"vy":-2.3,"spin":0},"player":{"x":-276,"y":209.8,"vx":2.6,"vy":-2.7}},{"kind":"shot","side":1,"seconds":0,"ball":{"x":38,"y":-166,"vx":2.2,"vy":-0.1,"spin":0},"player":{"x":-14,"y":-169,"vx":6.3,"vy":0}},{"kind":"shot","side":1,"seconds":1,"ball":{"x":-53,"y":196,"vx":0,"vy":0,"spin":0},"player":{"x":-100,"y":79,"vx":1.8,"vy":6.2}},{"kind":"shot","side":1,"seconds":0,"ball":{"x":-224,"y":-94,"vx":0.7,"vy":-6.7,"spin":0},"player":{"x":-240,"y":-47,"vx":0.8,"vy":-6.9}},{"kind":"shot","side":1,"seconds":0,"ball":{"x":-296,"y":162.82,"vx":0,"vy":0,"spin":0},"player":{"x":-276,"y":209.8,"vx":0,"vy":0}},{"kind":"shot","side":1,"seconds":0,"ball":{"x":102,"y":-78,"vx":-6,"vy":-1,"spin":0},"player":{"x":-225,"y":215,"vx":-5.6,"vy":-0.2}},{"kind":"shot","side":1,"seconds":0,"ball":{"x":62,"y":-63,"vx":-7.4,"vy":-1.5,"spin":0},"player":{"x":88,"y":87,"vx":-6,"vy":-2.6}},{"kind":"shot","side":1,"seconds":1,"ball":{"x":229,"y":-6,"vx":-15,"vy":15,"spin":0},"player":{"x":-147,"y":191,"vx":-0.4,"vy":-2}}]},"impossible":{"version":"bonk-training-2","name":"Impossible","drills":[{"kind":"shot","side":1,"seconds":0,"ball":{"x":62,"y":-63,"vx":-7.4,"vy":-1.5,"spin":0},"player":{"x":88,"y":87,"vx":-6,"vy":-2.6}},{"kind":"shot","side":1,"seconds":1,"ball":{"x":109,"y":2,"vx":-11.9,"vy":15,"spin":0},"player":{"x":-114,"y":215,"vx":-3.9,"vy":-2.7}},{"kind":"shot","side":1,"seconds":1,"ball":{"x":68,"y":-10,"vx":-3.7,"vy":5,"spin":0},"player":{"x":-253,"y":114,"vx":0.4,"vy":-15}}]}};
 // Ground contact can happen mid-step, even when the final position is airborne.
 // The position check also handles a ball already resting on the playing surface.
 function ballClockExpired(game,field,tick,limit){
@@ -21321,7 +21325,7 @@ const TrainingPacks=(()=>{
         if(d.kind==='save')return 'Saved';
         return goal===d.side?'Scored':'Grounded';
     }
-    function install(el,sim,f,paint,makeBot,freeze,impossible){
+    function install(el,sim,f,paint,makeBot,freeze,library={}){
         const node=id=>el('pack-'+id),dialog=node('dialog'),canvas=node('canvas'),ctx=canvas.getContext('2d');
         const driver=node('driver'),tabs=node('tabs'),keys=new Set();
         const clock=node('clock'),keyLabel=node('keys'),stepMs=1000/30;
@@ -21367,7 +21371,7 @@ const TrainingPacks=(()=>{
         // Keep the personal draft in memory even if local storage is unavailable.
         function restoreDraft(){
             if(!draft)return true;
-            if(modified&&!confirm('Discard edits to Impossible? Export first to keep a copy.'))return false;
+            if(modified&&!confirm('Discard edits to '+draft.source+'? Export first to keep a copy.'))return false;
             ({pack,index,results}=draft);
             driver.value=draft.driver;
             node('storage').textContent=draft.status;
@@ -21381,16 +21385,16 @@ const TrainingPacks=(()=>{
             const parent=draft?'library':'menu';
             if(restoreDraft())show(parent);
         };
-        const challenge=node('impossible');
-        node('try').disabled=!impossible;
-        if(impossible){
+        node('try').disabled=!Object.keys(library).length;
+        for(const [id,packData] of Object.entries(library)){
+            const challenge=node(id),count=packData.drills.length+' shots';
             challenge.hidden=false;
-            node('shot-count').textContent=impossible.drills.length+' shots';
+            node(id+'-count').textContent=count;
             challenge.onclick=()=>{
-                const next=decode(JSON.stringify(impossible),f);
-                draft={pack,index,results,driver:driver.value,status:node('storage').textContent};
+                const next=decode(JSON.stringify(packData),f);
+                draft={pack,index,results,driver:driver.value,status:node('storage').textContent,source:next.name};
                 pack=next;results=[];index=0;modified=false;
-                node('storage').textContent=node('shot-count').textContent;
+                node('storage').textContent=count;
                 show('work',true);
             };
         }
@@ -22258,7 +22262,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     const maker=typeof TrainingPacks!=='undefined'&&el('pack-dialog')?.showModal&&
         TrainingPacks.install(el,sim,field,paintScene,packBot,active=>{
             makingPack=active;clearKeys();last=null;
-        },typeof impossiblePack==='undefined'?null:impossiblePack);
+        },typeof premadePacks==='undefined'?{}:premadePacks);
     const air=typeof installAirSaves==='function'&&el('air-dialog')?.showModal&&
         installAirSaves(el,sim,paintScene,airSaveBank,practicePacks,active=>{
             practicing=active;clearKeys();last=null;
@@ -22383,9 +22387,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         }
     }else mode.onchange=()=>{mode.blur();newMatch();};
     newMatch();requestAnimationFrame(frame);
-    if(maker&&['#packs','#impossible'].includes(location.hash)){
+    const packId=location.hash.slice(1);
+    const packLink=typeof premadePacks!=='undefined'&&Object.hasOwn(premadePacks,packId);
+    if(maker&&(packId==='packs'||packLink)){
         el('pack-open').onclick();
-        if(location.hash==='#impossible')el('pack-impossible').click();
+        if(packLink)el('pack-'+packId).click();
     }
     if(air&&['#air-saves','#drills'].includes(location.hash))el('air-open').onclick();
 })(typeof BonkPolicy==='undefined'?null:BonkPolicy,bonkModel);
