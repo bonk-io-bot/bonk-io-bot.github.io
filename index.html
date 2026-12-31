@@ -163,8 +163,22 @@ main.testing #pack-open{display:none}
 #pack-dialog #pack-name{width:170px;flex:1 1 110px;background:transparent;border-color:transparent;font:inherit;color:#c2d6e4}
 #pack-dialog #pack-name:is(:hover,:focus){border-color:#496071}
 #pack-dialog .pack-files button,#pack-dialog .pack-tools button,#pack-dialog #pack-close{background:transparent;border-color:transparent;color:#c1d3e0}
-#pack-dialog #pack-impossible{color:#a6ebd1;border-color:#42675f}
-#pack-dialog #pack-impossible:hover{background:#224b48}
+#pack-dialog:not([data-screen=work]){width:min(460px,94vw);padding:20px}
+#pack-dialog:not([data-screen=work]) :is(#pack-name,#pack-storage,.pack-files,.pack-bar,.pack-layout,#pack-error),
+#pack-dialog:not([data-screen=menu]) #pack-menu,#pack-dialog:not([data-screen=library]) #pack-library,
+#pack-dialog[data-screen=menu] #pack-up,#pack-dialog:not([data-premade=true]) #pack-customize,
+#pack-dialog[data-premade=true] :is(#pack-edit,#pack-name,#pack-add-shot,#pack-add-save){display:none}
+#pack-dialog #pack-up{background:transparent;border:0;font-size:1.25rem;color:var(--mint);padding:3px 6px}
+#pack-dialog .pack-files{margin-left:auto}
+#pack-dialog:not([data-screen=work]) #pack-close{margin-left:auto}
+.pack-choices{display:grid;gap:10px;margin-top:18px}
+#pack-dialog .pack-choices button:not([hidden]){display:flex;align-items:center;gap:14px;padding:16px;text-align:left;background:#20323f;border-color:#3a5262;border-radius:12px;font-weight:600;font-size:1rem}
+#pack-dialog .pack-choices button:enabled:hover{border-color:var(--mint);background:#243e45}
+.pack-choices button::after{content:"";margin-left:auto;width:7px;height:7px;transform:rotate(45deg);border:solid #91acbc;border-width:2px 2px 0 0;flex:none}
+.pack-choices svg{width:28px;flex:none;fill:none;stroke:var(--mint);stroke-width:1.6;stroke-linejoin:round}
+#pack-make svg{stroke:var(--blue)}
+#pack-impossible svg{stroke:#ffd284}
+.pack-choices small{display:block;color:#afc4d2;font-size:.83rem;font-weight:400;line-height:1.4;margin-top:4px}
 #pack-dialog #pack-close{font-size:1.55rem;line-height:1;padding:3px 8px}
 #pack-storage,#pack-score,#pack-dialog p,#pack-inputs{font-size:.85rem;color:#b2c8d7;line-height:1.45}
 .pack-bar{margin:12px 0 15px;border-block:1px solid #334654;padding:8px 0}
@@ -215,6 +229,7 @@ main.testing #pack-open{display:none}
 @media(max-width:540px){
  #pack-title{font-size:1rem}
  #pack-dialog .pack-files{order:1;flex-basis:100%}
+ #pack-dialog #pack-close{margin-left:auto}
  .pack-bar{margin:6px 0 10px}
  .pack-hud{gap:4px 10px}
  #pack-state{order:1;flex-basis:100%}
@@ -485,18 +500,35 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
   <p id="air-note"></p>
 </dialog>
 <button id="pack-open" type="button" aria-haspopup="dialog">Training packs</button>
-<dialog id="pack-dialog" aria-labelledby="pack-title" tabindex="-1">
+<dialog id="pack-dialog" aria-labelledby="pack-title" tabindex="-1" data-screen="menu">
   <div class="pack-row pack-head">
+    <button id="pack-up" type="button" aria-label="Back" title="Back">←</button>
     <h2 id="pack-title">Training packs</h2>
     <input id="pack-name" maxlength="60" aria-label="Pack name" placeholder="Pack name">
     <span id="pack-storage" role="status"></span>
     <div class="pack-row pack-files">
-      <button id="pack-impossible" hidden>Impossible</button>
+      <button id="pack-customize">Edit a copy</button>
       <button id="pack-new">New</button><button id="pack-import">Import</button>
       <input type="file" accept=".json,application/json" id="pack-file" hidden>
       <button id="pack-export" title="Download pack as JSON">Export</button>
     </div>
     <button id="pack-close" aria-label="Close training packs" title="Close">×</button>
+  </div>
+  <div id="pack-menu" class="pack-choices">
+    <button id="pack-try">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z"/></svg>
+      <span>Try a training pack<small>Practice with premade drills</small></span>
+    </button>
+    <button id="pack-make">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4zM14 6l4 4"/></svg>
+      <span>Make a training pack<small>Set up shots and saves or continue your draft</small></span>
+    </button>
+  </div>
+  <div id="pack-library" class="pack-choices">
+    <button id="pack-impossible" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span>Impossible<small id="pack-shot-count"></small></span>
+    </button>
   </div>
   <div class="pack-row pack-bar">
     <div id="pack-tabs" role="group" aria-label="Select drill"></div>
@@ -21318,27 +21350,48 @@ const TrainingPacks=(()=>{
                 node('storage').textContent='Draft saved';
             }catch{node('storage').textContent='Local save unavailable · Export to keep';}
         }
-        // The challenge is a fresh, editable copy. Switching back restores
-        // the original draft even when browser storage is unavailable.
+        const inPack=()=>dialog.dataset.screen==='work';
+        const premade=()=>dialog.dataset.premade==='true';
+        function show(screen,viewOnly=false){
+            clearInput();drag=null;last=null;
+            dialog.dataset.screen=screen;
+            dialog.dataset.premade=String(viewOnly);
+            node('title').textContent=screen==='menu'?'Training packs':screen==='library'?'Premade training packs':
+                viewOnly?pack.name:'Pack editor';
+            node('back').textContent=viewOnly?'Choose drill':'Edit setup';
+            node('new').hidden=node('import').hidden=!!draft;
+            if(inPack())editAt(index);
+            dialog.scrollTop=0;
+            dialog.focus();
+        }
+        // Keep the personal draft in memory even if local storage is unavailable.
+        function restoreDraft(){
+            if(!draft)return true;
+            if(modified&&!confirm('Discard edits to Impossible? Export first to keep a copy.'))return false;
+            ({pack,index,results}=draft);
+            driver.value=draft.driver;
+            node('storage').textContent=draft.status;
+            draft=null;
+            return true;
+        }
+        node('try').onclick=()=>show('library');
+        node('make').onclick=()=>show('work');
+        node('customize').onclick=()=>show('work');
+        node('up').onclick=()=>{
+            const parent=draft?'library':'menu';
+            if(restoreDraft())show(parent);
+        };
         const challenge=node('impossible');
+        node('try').disabled=!impossible;
         if(impossible){
             challenge.hidden=false;
+            node('shot-count').textContent=impossible.drills.length+' shots';
             challenge.onclick=()=>{
-                if(!draft){
-                    const next=decode(JSON.stringify(impossible),f);
-                    draft={pack,index,results,driver:driver.value,status:node('storage').textContent};
-                    pack=next;results=[];index=0;modified=false;
-                    node('storage').textContent=pack.drills.length+' shots';
-                }else{
-                    if(modified&&!confirm('Discard edits to Impossible? Export first to keep a copy.'))return;
-                    ({pack,index,results}=draft);
-                    driver.value=draft.driver;
-                    node('storage').textContent=draft.status;
-                    draft=null;
-                }
-                challenge.textContent=draft?'Back to draft':'Impossible';
-                node('new').hidden=node('import').hidden=!!draft;
-                editAt(index);dialog.focus();
+                const next=decode(JSON.stringify(impossible),f);
+                draft={pack,index,results,driver:driver.value,status:node('storage').textContent};
+                pack=next;results=[];index=0;modified=false;
+                node('storage').textContent=node('shot-count').textContent;
+                show('work',true);
             };
         }
         function load(){
@@ -21368,7 +21421,7 @@ const TrainingPacks=(()=>{
             node('edit').disabled=!edit;
             node('delete').disabled=pack.drills.length===1;
             for(const id of ['add-shot','add-save','copy'])node(id).disabled=busy||pack.drills.length>=maxDrills;
-            for(const id of ['new','import','driver','run','impossible'])node(id).disabled=busy;
+            for(const id of ['new','import','driver','run'])node(id).disabled=busy;
             node('play').textContent=armed?'Ready':playing?'Pause':phase==='paused'?'Resume':'Try drill';
             node('play').disabled=armed||phase==='next';
             node('retry').disabled=edit;
@@ -21377,7 +21430,7 @@ const TrainingPacks=(()=>{
                 (edit?'Press an arrow, X or Space to start.':'Arrows move · X holds Heavy · Space pauses · R retries'):
                 'The bot chooses its highest-rated move.';
             const rule=d.kind==='save'?'Touch the ball and keep it out.':'Touch the ball and score.';
-            node('tip').textContent=edit?'Drag a disc to move it. Drag anywhere on its arrow to aim and set speed.':
+            node('tip').textContent=edit&&!premade()?'Drag a disc to move it. Drag anywhere on its arrow to aim and set speed.':
                 rule+' At zero, play until the ball lands.';
             const tested=results.filter(Boolean);
             node('score').textContent=tested.filter(r=>r.pass).length+' / '+pack.drills.length+' cleared';
@@ -21556,6 +21609,7 @@ const TrainingPacks=(()=>{
             });
         }
         function frame(now){
+            if(!inPack())return;
             if(document.hidden){pause();last=null;return;}
             if(ready()){previewFrame();return;}
             const dt=last===null?0:clamp(now-last,0,100);last=now;
@@ -21614,7 +21668,7 @@ const TrainingPacks=(()=>{
             }
         }
         function move(e){
-            if(!ready())return;
+            if(!ready()||premade())return;
             if(!drag){
                 if(e.pointerType!=='touch')canvas.style.cursor=hitAt(pointer(e))?'grab':'default';
                 return;
@@ -21637,7 +21691,7 @@ const TrainingPacks=(()=>{
             dirty=true;
         }
         canvas.onpointerdown=e=>{
-            if(!ready()||drag||e.button!==0)return;
+            if(!ready()||premade()||drag||e.button!==0)return;
             const start=pointer(e),hit=hitAt(start);
             if(!hit)return;
             e.preventDefault();
@@ -21697,7 +21751,7 @@ const TrainingPacks=(()=>{
             try{
                 if(file.size>128*1024)throw Error('Choose a training pack smaller than 128 KB.');
                 const next=decode(await file.text(),f);
-                if(!dialog.open||draft||!confirm('Replace the current draft with the imported pack?'))return;
+                if(!dialog.open||!inPack()||draft||!confirm('Replace the current draft with the imported pack?'))return;
                 pack=next;results=[];store();editAt(0);
             }catch(err){error('Could not import. '+err.message);}
         };
@@ -21707,7 +21761,7 @@ const TrainingPacks=(()=>{
         node('retry').onclick=()=>begin(series);
         node('back').onclick=()=>editAt(index);
         dialog.onkeydown=e=>{
-            if(e.metaKey||e.altKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return;
+            if(!inPack()||e.metaKey||e.altKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return;
             if(['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','KeyX'].includes(e.code)&&driver.value==='human'){
                 e.preventDefault();
                 if(e.repeat)return;
@@ -21728,9 +21782,10 @@ const TrainingPacks=(()=>{
         dialog.onkeyup=e=>keys.delete(e.code);
         node('open').onclick=()=>{
             if(!pack)load();
-            freeze(true);dialog.showModal();editAt(index);dialog.focus();
+            freeze(true);show('menu');dialog.showModal();dialog.focus();
         };
-        node('close').onclick=()=>dialog.close();
+        node('close').onclick=()=>{if(restoreDraft())dialog.close();};
+        dialog.oncancel=e=>{if(!restoreDraft())e.preventDefault();};
         dialog.onclose=()=>{clearInput();drag=null;freeze(false);};
         return {frame,pause};
     }

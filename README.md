@@ -4,6 +4,6 @@ Open the GitHub Pages site or download `index.html` and open it in a browser. Th
 
 Both teams start on **Auto**. Choose **Human** on either side to play against the bot. Use the arrow keys to move and **X** for Heavy. For two players on one keyboard, Red uses **WASD** and **left Shift** while Blue uses the **arrow keys** and **X**.
 
-Use **Skill test** to estimate your rating, **Drills** to practice specific plays, **Training packs** to set up shots and saves, or **Watch replay** to open a recording locally.
+Use **Skill test** to estimate your rating, **Drills** to practice specific plays, **Training packs** to try Impossible or make your own pack, or **Watch replay** to open a recording locally.
 
 This repository contains the playable build. Training runs and personal replay files are excluded.
