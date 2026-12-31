@@ -21267,6 +21267,14 @@ const TrainingPacks=(()=>{
         return d;
     }
     function bound(p,r,f){
+        // Only the player can start behind the goal line. Keep the disc
+        // visible on the 730-unit pitch and clear of the beveled net corners.
+        const height=Math.abs(p.y-f.goalY);
+        if(r===f.playerRadius && height<=f.goalHalfHeight-r){
+            const corner=f.wall+30+f.goalHalfHeight-height-Math.SQRT2*r;
+            const limit=Math.min(365-r,corner);
+            return {x:clamp(p.x,-limit,limit),y:p.y};
+        }
         const x=clamp(p.x,r-f.wall,f.wall-r);
         const edge=Math.min(f.floor-r,f.wall+f.floor-50-1.42*r-Math.abs(x));
         return {x,y:clamp(p.y,-edge,edge)};
@@ -21652,7 +21660,8 @@ const TrainingPacks=(()=>{
                 drag.angle:Math.atan2(p.y>=0?-1:1,p.x>=0?-1:1);
             const dx=Math.cos(angle),dy=Math.sin(angle);
             const edge=(v,d,max)=>Math.abs(d)<1e-8?Infinity:(Math.sign(d)*max-v)/d;
-            const len=Math.min(base+speed*12,edge(p.x,dx,350),edge(p.y,dy,235));
+            // A player in the back of the net can be beyond the handle inset.
+            const len=Math.max(radius,Math.min(base+speed*12,edge(p.x,dx,350),edge(p.y,dy,235)));
             return {x:p.x+dx*len,y:p.y+dy*len,angle,len,radius,base,moving:speed>0};
         }
         function pointer(e){

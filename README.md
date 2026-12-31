@@ -10,6 +10,6 @@ Human vs bot matches, including skill tests, use fixed starts. The bot chooses i
 
 Use **Skill test** to estimate your rating, **Drills** to practice specific plays, **Training packs** to try [Medium](https://bonk-io-bot.github.io/#medium) (10 shots), [Impossible](https://bonk-io-bot.github.io/#impossible) (3 shots), or make your own pack, or **Watch replay** to open a recording locally.
 
-Medium and Impossible open on the first shot. Press an arrow key, X or Space to launch each attempt. To build your own drills, choose **Training packs → Make a training pack**.
+Medium and Impossible open on the first shot. Press an arrow key, X or Space to launch each attempt. To build your own drills, choose **Training packs → Make a training pack**. Drag the player into either net to practice goal-line saves.
 
 This repository contains the playable build. Training runs and personal replay files are excluded.
