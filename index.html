@@ -216,6 +216,11 @@ main.testing #pack-open{display:none}
 #pack-tip{text-align:center}
 #pack-dialog[data-edit=true] :is(#pack-retry-row,#pack-inputs,#pack-score),
 #pack-dialog[data-edit=false] :is(#pack-edit,#pack-driver-label,#pack-run,.pack-files,#pack-add-shot,#pack-add-save,#pack-storage){display:none}
+#pack-dialog[data-screen=work][data-premade=true] #pack-close{margin-left:auto}
+#pack-dialog[data-premade=true][data-phase=armed] :is(#pack-play,#pack-inputs),
+#pack-dialog[data-premade=true] #pack-run{display:none}
+#pack-dialog[data-premade=true]:is([data-phase=armed],[data-phase=done]) #pack-driver-label{display:grid}
+#pack-dialog[data-premade=true][data-phase=done] .pack-files{display:flex}
 @media(max-width:820px){
  .pack-layout{grid-template-columns:1fr;gap:10px}
  #pack-dialog{font-size:.86rem}
@@ -21363,9 +21368,9 @@ const TrainingPacks=(()=>{
             dialog.dataset.premade=String(viewOnly);
             node('title').textContent=screen==='menu'?'Training packs':screen==='library'?'Premade training packs':
                 viewOnly?pack.name:'Pack editor';
-            node('back').textContent=viewOnly?'Choose drill':'Edit setup';
+            node('back').textContent=viewOnly?'Restart pack':'Edit setup';
             node('new').hidden=node('import').hidden=!!draft;
-            if(inPack())editAt(index);
+            if(inPack())selectDrill(index);
             dialog.scrollTop=0;
             dialog.focus();
         }
@@ -21395,6 +21400,7 @@ const TrainingPacks=(()=>{
                 const next=decode(JSON.stringify(packData),f);
                 draft={pack,index,results,driver:driver.value,status:node('storage').textContent,source:next.name};
                 pack=next;results=[];index=0;modified=false;
+                driver.value='human';
                 node('storage').textContent=count;
                 show('work',true);
             };
@@ -21418,6 +21424,7 @@ const TrainingPacks=(()=>{
         function update(){
             const d=current(),edit=ready(),playing=phase==='play',armed=phase==='armed';
             dialog.dataset.edit=String(edit);
+            dialog.dataset.phase=phase;
             canvas.style.cursor='default';
             const busy=armed||playing||phase==='paused'||phase==='next';
             const red=d.side===1;
@@ -21427,6 +21434,7 @@ const TrainingPacks=(()=>{
             node('delete').disabled=pack.drills.length===1;
             for(const id of ['add-shot','add-save','copy'])node(id).disabled=busy||pack.drills.length>=maxDrills;
             for(const id of ['new','import','driver','run'])node(id).disabled=busy;
+            if(premade())driver.disabled=busy&&!armed;
             node('play').textContent=armed?'Ready':playing?'Pause':phase==='paused'?'Resume':'Try drill';
             node('play').disabled=armed||phase==='next';
             node('retry').disabled=edit;
@@ -21446,7 +21454,7 @@ const TrainingPacks=(()=>{
                 b.dataset.result=r?(r.pass?'pass':'fail'):'';
                 b.title=r?.text||'Select drill';
                 b.setAttribute('aria-pressed',String(i===index));
-                b.onclick=()=>editAt(i);
+                b.onclick=()=>selectDrill(i);
                 tabs.appendChild(b);
             });
             const selected=tabs.children[index];
@@ -21537,6 +21545,12 @@ const TrainingPacks=(()=>{
             for(const k of ['vx','vy','spin'])node(k).value=d.ball[k];
             for(const k of ['vx','vy'])node('player-'+k).value=d.player[k];
         }
+        function selectDrill(i){
+            if(!premade())return editAt(i);
+            index=i;
+            controls();
+            begin(true);
+        }
         function editAt(i){
             index=i;series=false;phase='edit';tick=0;drag=null;dirty=false;clearInput();node('keys').textContent='';
             error();controls();update();restartPreview();
@@ -21563,6 +21577,8 @@ const TrainingPacks=(()=>{
             if(phase!=='armed')return;
             if(code!=='Space'){keys.add(code);pending.add(code);}
             phase='play';last=performance.now();status('Playing');
+            dialog.dataset.phase=phase;
+            driver.disabled=true;
             node('play').disabled=false;
             node('play').textContent='Pause';
             // Capture even a short press released before the next animation frame.
@@ -21575,7 +21591,7 @@ const TrainingPacks=(()=>{
         function toggle(){
             if(phase==='play')pause();
             else if(phase==='paused'){phase='play';last=null;status('Playing');update();dialog.focus();}
-            else if(phase!=='next')begin();
+            else if(phase!=='next')begin(premade());
         }
         function step(){
             const d=current();
@@ -21619,7 +21635,7 @@ const TrainingPacks=(()=>{
             if(ready()){previewFrame();return;}
             const dt=last===null?0:clamp(now-last,0,100);last=now;
             if(phase==='next'){
-                if((delay-=dt)<=0){index++;begin(true);}
+                if((delay-=dt)<=0){index++;controls();begin(true);}
                 return;
             }
             if(phase!=='play')return;
@@ -21760,11 +21776,14 @@ const TrainingPacks=(()=>{
                 pack=next;results=[];store();editAt(0);
             }catch(err){error('Could not import. '+err.message);}
         };
-        driver.onchange=()=>{results=[];editAt(index);dialog.focus();};
+        driver.onchange=()=>{results=[];selectDrill(index);dialog.focus();};
         node('play').onclick=toggle;
         node('run').onclick=()=>{results=[];index=0;begin(true);};
         node('retry').onclick=()=>begin(series);
-        node('back').onclick=()=>editAt(index);
+        node('back').onclick=()=>{
+            if(!premade())return editAt(index);
+            results=[];selectDrill(0);
+        };
         dialog.onkeydown=e=>{
             if(!inPack()||e.metaKey||e.altKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return;
             if(['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','KeyX'].includes(e.code)&&driver.value==='human'){
