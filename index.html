@@ -359,7 +359,7 @@ main.keys-hidden>.input-stage .key-side{display:none}
  #score{font-size:1.28rem;gap:3px}
  .match-bar{flex-wrap:wrap;margin-top:16px;gap:7px}
  .match-status{flex-basis:100%;margin-bottom:5px}
- .match-bar button{flex:1}
+ .match-bar button{flex:1;padding-inline:8px}
 }
 @media(max-width:370px){
  .key-pad .key-label{display:none}
@@ -615,6 +615,7 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
 <footer class="match-bar">
   <div class="match-status"><output id="round"></output><p id="help"></p></div>
   <button id="pause">Pause</button>
+  <button id="reset-round" type="button" aria-keyshortcuts="R" title="Restart kickoff and keep the score (R)">Reset</button>
   <button id="reset">New match</button>
   <button id="expand-arena" type="button" hidden aria-label="Enter fullscreen" title="Enter fullscreen">
     <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
@@ -21989,6 +21990,14 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             delay:Math.floor(Math.random()*9),approach:4+Math.floor(Math.random()*9),jump:Math.random()<.5
         }:null) : null;
     }
+    const resetRound=el('reset-round');
+    function restartKickoff() {
+        if(game.solo||skillRound||watching||practicing||makingPack||settings?.open||el('skill-dialog')?.open)return;
+        recorder?.finish('reset');
+        clearKeys();
+        clock=0;last=null;
+        kickoff();
+    }
     function newMatch() {
         recorder?.finish('new-match');
         teams=lineup().map(controller);
@@ -22026,6 +22035,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         matchNumber++;roundNumber=0;
         kickoff();wins=[0,0];el('red').value=0;el('blue').value=0;
         el('score').hidden=game.solo;
+        if(resetRound)resetRound.hidden=game.solo||!!skillRound;
         el('reset').textContent=game.solo?'Reset practice':'New match';
         el('help').textContent=matchMode==='0'?'Starting positions vary each kickoff.':
             matchMode==='local'?'Red uses WASD and left Shift for Heavy. Blue uses the arrow keys and X.':
@@ -22348,6 +22358,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     }
     for(const type of ['keydown','keyup']) window.addEventListener(type,e=>{
         if(watching||practicing||makingPack||settings?.open||e.target?.id==='skill-side')return;
+        if(resetRound&&type==='keydown'&&e.code==='KeyR'&&!e.repeat&&!document.hidden&&
+           !e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.target?.isContentEditable&&
+           !['SELECT','INPUT','TEXTAREA'].includes(e.target?.tagName)){
+            restartKickoff();
+            return;
+        }
         if(matchMode==='0'||e.target===mode||selectors?.includes(e.target)||counts?.includes(e.target))return;
         if(!keys.includes(e.code)&&!(matchMode==='local'&&playerTwoKeys.includes(e.code)))return;
         e.preventDefault();
@@ -22376,6 +22392,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             }catch{expand.title='Fullscreen unavailable in this window';}
         };
     }
+    if(resetRound)resetRound.onclick=restartKickoff;
     el('reset').onclick=newMatch;
     pause.onclick=()=>{clearKeys();running=!running;pause.textContent=running?'Pause':'Resume';};
     if(typeof ArenaSkill!=='undefined' && el('skill-dialog')?.showModal){
