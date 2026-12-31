@@ -20762,7 +20762,7 @@ function ratedOpponents(current, archive) {
         };
         pool.push({id, steps, elo, entry:{model, policy, digest}});
         if (sampled) {
-            const easier = {...policy, decide(weights, p, b, o, f, side) {
+            const easier = {...policy, openingDecision:policy.decide, decide(weights, p, b, o, f, side) {
                 const x = BonkPolicy.features(p,b,o,f,side,inputs);
                 return sampleSkillHeads(BonkPolicy.forward(weights,x),side,sampled.temperature);
             }};
@@ -21921,6 +21921,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         recorder ??= createReplayRecorder(replayToggle,el('replay-status'),bonkModel,ticksPerSecond,el('download-replay'));
         return recorder.change();
     };
+    const standardSeed=()=>.5;
+    let humanMatch=false;
     function kickoff() {
         previousPose=null;
         keyDisplay?.clear();
@@ -21932,7 +21934,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             team.opening=supportsOpening(team) && !el('kickoff-setting').hidden ?
                 roster.auto.newKickoff(sides[i]) : null;
         }
-        game=sim.kickoff(Math.random,matchMode==='solo',keeper?{side:keeper,field}:null,
+        game=sim.kickoff(humanMatch?standardSeed:Math.random,matchMode==='solo',keeper?{side:keeper,field}:null,
             slots.length>2?sides:null);
         if(game.entities){
             // The map has only two spawn points per team. Place extra players
@@ -21958,7 +21960,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             (i?game.blue:game.red).x=x;
             if(game.entities)game.entities[i].x=x;
         }
-        if((matchMode==='0'||skillRound)&&!game.entities){
+        if(matchMode==='0'&&!game.entities){
             // Match the PPO training offsets. Move the native objects and
             // their first-frame observations together before recording begins.
             const shift=(extent)=>(Math.random()*2-1)*extent;
@@ -21984,6 +21986,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         const [red,blue]=teams;
         matchMode=red.id==='solo'?'solo':red.human&&blue.human?'local':
             red.human?(blue.keeper?'goalie-blue':'1'):blue.human?(red.keeper?'goalie-red':'-1'):'0';
+        humanMatch=red.human!==blue.human && matchMode!=='solo';
         // Keep all checkpoint details in the native dropdown, with a short
         // readable version beside the score when it is closed.
         selectors?.forEach((select,i)=>{
@@ -22024,11 +22027,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         clearKeys();clock=0;last=null;running=true;pause.textContent='Pause';
     }
     function policy(p,other,side,extraDecision,team,index,players,attempt) {
-        const {game,history,activeTicks,starts,greedy}=attempt;
+        const {game,history,activeTicks,starts,greedy,fixedOpening}=attempt;
         const {model:bonkModel,policy:BonkPolicy,rateShot}=team;
         if(team.universal){
             const x=team.universal.observe(players,index,game.ball,sim.borrowedPath(game,true),history);
-            const move=team.universal.act(x,side,greedy.checked);
+            const move=team.universal.act(x,side,fixedOpening||greedy.checked);
             if(team.opening && experimental.checked)team.opening.adjust(activeTicks,move);
             return team.neuralKeeper?sim.goalieAction(game,side,field,p,other,extraDecision,move):move;
         }
@@ -22036,6 +22039,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             const width=bonkModel.architecture[0];
             const pair=side===1?p.id+','+other.id:other.id+','+p.id;
             const path=width>=45?sim.interceptPath(game,bonkModel.training.version!=='2.3.0',width===48,width===101):undefined;
+            if(fixedOpening&&BonkPolicy.openingDecision)
+                return BonkPolicy.openingDecision(bonkModel.weights,p,game.ball,other,field,side,path,history[pair]?.history270);
             return BonkPolicy.decide(bonkModel.weights,p,game.ball,other,field,side,path,history[pair]?.history270);
         }
         if(team.keeper)return sim.goalieAction(game,side,field,p,other,extraDecision);
@@ -22063,7 +22068,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             if(!cadence.due(steps))return;
             extra=cadence.observe(steps,p,game.ball,other,field,side,game.state.ftu<=0);
         }else if(steps%(side===1?game.redPeriod:game.bluePeriod)!==0)return;
-        actions[index]=policy(p,other,side,extra,team,index,players,{game,history,activeTicks,starts,greedy});
+        // The countdown stays at zero. After the 75-tick opening the
+        // selected inference mode resumes without resetting recurrent state.
+        const fixedOpening=humanMatch&&activeTicks<=75;
+        actions[index]=policy(p,other,side,extra,team,index,players,{game,history,activeTicks,starts,greedy,fixedOpening});
     }
     // Each attempt has independent recurrent memory and no kickoff countdown or overrides.
     function packBot(id,side){

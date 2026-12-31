@@ -4,6 +4,8 @@ Open the GitHub Pages site or download `index.html` and open it in a browser. Th
 
 Both teams start on **Auto**. Choose **Human** on either side to play against the bot. Use the arrow keys to move and **X** for Heavy. For two players on one keyboard, Red uses **WASD** and **left Shift** while Blue uses the **arrow keys** and **X**.
 
+Human vs bot matches, including skill tests, use fixed starts. The bot chooses its highest-rated move for the first 75 playable ticks, then resumes its usual settings. Bot vs bot kickoffs still vary.
+
 [Try v5.6.0 4.9B](https://bonk-io-bot.github.io/#v5.6.0-4900M) to start a mirror match. Choose **Human** on one side to play against it.
 
 Use **Skill test** to estimate your rating, **Drills** to practice specific plays, **Training packs** to try [Medium](https://bonk-io-bot.github.io/#medium) (10 shots), [Impossible](https://bonk-io-bot.github.io/#impossible) (3 shots), or make your own pack, or **Watch replay** to open a recording locally.
