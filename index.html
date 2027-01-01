@@ -20936,8 +20936,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         // Capture the sensor tick before the ball travels through the net.
         // The native adapter reports velocity in pixels per 1/60 second.
         const {vx,vy}=game.ball;
-        const kmh=Math.hypot(vx,vy)*60/field.ppm*3.6;
-        el('goal-kmh').textContent=String(Math.round(kmh*0.70));
+        const speed=Math.hypot(vx,vy)*60/field.ppm;
+        // Standard steps limit travel to 2 m per tick. Only amplify the
+        // excess speed from a collision inside the scoring tick.
+        const excess=Math.max(0,speed-2*ticksPerSecond);
+        const displayedKmh=(speed+0.5*excess)*3.6*0.70;
+        el('goal-kmh').textContent=String(Math.round(displayedKmh));
         el('goal-scorer').textContent=message;
         speedBanner.dataset.team=team;
         scoredGoal=true;
