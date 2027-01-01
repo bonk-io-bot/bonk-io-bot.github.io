@@ -285,11 +285,11 @@ main.testing .league-nav{margin-bottom:12px}
 #score output{text-align:center;min-width:1.3em}
 #red{color:var(--red)}#blue{color:var(--blue)}
 main>.input-stage{position:relative;display:block}
-#goal-speed{position:absolute;top:12%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;background:#101922ed;border:1px solid #ffffff38;border-radius:12px;padding:.55em 1em;box-shadow:0 4px 16px #0003;font-size:clamp(14px,1.5vw,20px);color:#c7d7e2}
-#goal-scorer{font-size:.85em;text-transform:uppercase;font-weight:750;letter-spacing:.06em;color:var(--mint);padding-right:.85em;margin-right:.85em;border-right:1px solid #ffffff45}
+.match-banner{position:absolute;top:12%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;background:#101922ed;border:1px solid #ffffff38;border-radius:12px;padding:.55em 1em;box-shadow:0 4px 16px #0003;font-size:clamp(14px,1.5vw,20px);color:#c7d7e2}
+.match-banner span{font-size:.85em;text-transform:uppercase;font-weight:750;letter-spacing:.06em;color:var(--mint);padding-right:.85em;margin-right:.6em;border-right:1px solid #ffffff45}
 #goal-speed[data-team="red"] span{color:var(--red)}
 #goal-speed[data-team="blue"] span{color:var(--blue)}
-#goal-kmh{font-size:1.45em;color:white;vertical-align:-.06em}
+.match-banner strong{font-size:1.45em;color:white;vertical-align:-.06em}
 main>.input-stage #arena{width:var(--pitch);max-width:100%;box-sizing:border-box;border:0;border-radius:12px;box-shadow:0 0 0 1px #3e5263,0 12px 32px #050b111f}
 main>.input-stage>.key-side{position:absolute;top:50%;transform:translateY(-50%);gap:12px;width:114px;justify-content:center}
 main>.input-stage>.key-red{right:calc(50% + var(--pitch)/2 + 18px)}
@@ -617,7 +617,8 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
   </div>
 </div>
 <canvas width="1022" height="700" id="arena" aria-label="Soccer arena with red on the left and blue on the right"></canvas>
-<output id="goal-speed" hidden><span id="goal-scorer"></span><strong id="goal-kmh"></strong> km/h</output>
+<output class="match-banner" id="goal-speed" hidden><span id="goal-scorer"></span> <strong id="goal-kmh"></strong> km/h</output>
+<output class="match-banner" id="kickoff-countdown" hidden><span>Kickoff in</span> <strong id="kickoff-seconds"></strong></output>
 <footer class="match-bar">
   <div class="match-status"><output id="round"></output><p id="help"></p></div>
   <button id="pause">Pause</button>
@@ -20918,6 +20919,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     const criticalPlays=el('critical-plays');
     const settings=el('match-settings');
     const speedBanner=el('goal-speed'),showSpeed=el('show-goal-speed');
+    const countdown=el('kickoff-countdown'),seconds=el('kickoff-seconds');
+    if(countdown)canvas.after?.(countdown);
     const speedKey='bonk.showGoalSpeed';
     let scoredGoal=false;
     if(speedBanner && showSpeed){
@@ -20933,7 +20936,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         // Capture the sensor tick before the ball travels through the net.
         // The native adapter reports velocity in pixels per 1/60 second.
         const {vx,vy}=game.ball;
-        el('goal-kmh').textContent=String(Math.round(Math.hypot(vx,vy)*60/field.ppm*3.6));
+        const kmh=Math.hypot(vx,vy)*60/field.ppm*3.6;
+        el('goal-kmh').textContent=String(Math.round(kmh*0.70));
         el('goal-scorer').textContent=message;
         speedBanner.dataset.team=team;
         scoredGoal=true;
@@ -21270,7 +21274,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         const scene=displayPose(fraction);
         paintScene(ctx,scene,sides,true,resized?null:lastPaint);
         lastPaint=scene;
-        const status=message||(game.solo?'Solo practice':game.state.ftu>0?'Kickoff in '+Math.ceil(game.state.ftu/ticksPerSecond):'Playing to a goal');
+        const remaining=!message&&!game.solo&&game.state.ftu>0?Math.ceil(game.state.ftu/ticksPerSecond):0;
+        if(countdown){
+            if(remaining&&seconds.textContent!==String(remaining))seconds.textContent=String(remaining);
+            if(countdown.hidden!==(remaining===0))countdown.hidden=remaining===0;
+        }
+        const status=message||(game.solo?'Solo practice':remaining?'Kickoff in '+remaining:'Playing to a goal');
         if(round.value!==status)round.value=status;
     }
     // Live and replay canvases share the cached pitch and ball artwork.

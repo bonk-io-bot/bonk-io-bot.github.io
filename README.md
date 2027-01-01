@@ -6,7 +6,7 @@ Both teams start on **Auto**. Auto uses v5.8.0 1.4B for 1v1 and v5.8.0 1.5B for 
 
 Use **Reset** or press **R** to restart the kickoff with the same score and players. **New match** clears the score.
 
-**Settings → Show goal speed (km/h)** displays the ball’s speed when it enters the goal. It’s on by default, and your browser remembers your choice.
+**Settings → Show goal speed (km/h)** shows 70% of the measured goal speed, rounded to the nearest km/h. It’s on by default, and your browser remembers your choice. The kickoff countdown appears in the same spot even when goal speed is off.
 
 Human vs bot matches, including skill tests, use fixed starts. The bot chooses its highest-rated move for the first 75 playable ticks, then resumes its usual settings. Bot vs bot kickoffs still vary.
 
