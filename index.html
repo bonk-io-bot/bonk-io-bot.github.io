@@ -10250,6 +10250,7 @@ Box2D.postDefs = [];
          var translationX = step.dt * b.m_linearVelocity.x;
          var translationY = step.dt * b.m_linearVelocity.y;
          if ((translationX * translationX + translationY * translationY) > b2Settings.b2_maxTranslationSquared) {
+            onBallContact?.beforeLimit?.(b);
             b.m_linearVelocity.Normalize();
             b.m_linearVelocity.x *= b2Settings.b2_maxTranslation * step.inv_dt;
             b.m_linearVelocity.y *= b2Settings.b2_maxTranslation * step.inv_dt;
@@ -10341,6 +10342,7 @@ Box2D.postDefs = [];
          var translationX = subStep.dt * b.m_linearVelocity.x;
          var translationY = subStep.dt * b.m_linearVelocity.y;
          if ((translationX * translationX + translationY * translationY) > b2Settings.b2_maxTranslationSquared) {
+            onBallContact?.beforeLimit?.(b);
             b.m_linearVelocity.Normalize();
             b.m_linearVelocity.x *= b2Settings.b2_maxTranslation * subStep.inv_dt;
             b.m_linearVelocity.y *= b2Settings.b2_maxTranslation * subStep.inv_dt;
@@ -18144,12 +18146,20 @@ function makeNativeSimulator(prepareForecast) {
             if(other?.type==='disc') touches|=g.state.players[other.arrayID]?.team===2?1:2;
             if(other?.type==='phys' && other.arrayID===stadiumId) g.lastBoardTick=g.state.rl+1;
             const fixture=b.GetUserData();
+            if(!fixture?.capzone && !a.IsSensor() && !b.IsSensor())g.unlimitedShotMps=0;
             // Only the four vertical end-wall fixtures on the supplied map.
             if(other?.type==='phys' && other.arrayID===stadiumId){
                 if(fixture.arrayID===4 || fixture.arrayID===5)g.backboardSide=1;
                 if(fixture.arrayID===3 || fixture.arrayID===6)g.backboardSide=-1;
             }
             if(fixture?.capzone) goalZone=fixture.capType===2?1:fixture.capType===3?-1:0;
+        };
+        onBallContact.beforeLimit=body=>{
+            const data=body.GetUserData();
+            if(data?.type!=='phys'||data.arrayID!==ballId)return;
+            const v=body.m_linearVelocity;
+            // Gravity can trigger another limit on the next tick of the same flight.
+            g.unlimitedShotMps=Math.max(g.unlimitedShotMps||0,Math.hypot(v.x,v.y));
         };
         try {g.state=runner.step(g.state,inputs,null,30,settings,1);}
         finally {onBallContact=null;}
@@ -20934,10 +20944,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     }
     function showGoal(team){
         if(!speedBanner||!showSpeed)return;
-        // Capture the sensor tick before the ball travels through the net.
-        // The native adapter reports velocity in pixels per 1/60 second.
+        // Use the uncapped strike for a limited shot that reached the net
+        // uninterrupted. Ordinary goals use the sensor tick as before.
         const {vx,vy}=game.ball;
-        const kmh=Math.hypot(vx,vy)*60/field.ppm*3.6;
+        const kmh=(game.unlimitedShotMps||Math.hypot(vx,vy)*60/field.ppm)*3.6;
         el('goal-kmh').textContent=String(Math.round(kmh*0.805));
         el('goal-scorer').textContent=message;
         speedBanner.dataset.team=team;
