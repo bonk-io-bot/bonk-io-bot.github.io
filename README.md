@@ -2,7 +2,7 @@
 
 Open the GitHub Pages site or download `index.html` and open it in a browser. The first load downloads the arena and bot models together.
 
-Both teams start on **Auto**. Auto uses v5.8.0 1.4B for 1v1 and v5.8.0 1.5B for all team matches, including uneven teams. Choose **Human** on either side to play against the bot. Use the arrow keys to move and **X** for Heavy. For two players on one keyboard, Red uses **WASD** and **left Shift** while Blue uses the **arrow keys** and **X**.
+Both teams start on **Auto**. Auto uses v5.8.0 1.4B for 1v1 and v5.8.1 150M for all team matches, including uneven teams. The previous v5.8.0 1.5B team bot is still available in the selector. Choose **Human** on either side to play against the bot. Use the arrow keys to move and **X** for Heavy. For two players on one keyboard, Red uses **WASD** and **left Shift** while Blue uses the **arrow keys** and **X**.
 
 Use **Reset** or press **R** to restart the kickoff with the same score and players. **New match** clears the score.
 
