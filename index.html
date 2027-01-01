@@ -636,6 +636,7 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
   <div class="settings-title"><h2 id="settings-title">Match settings</h2><button id="settings-close" aria-label="Close settings">×</button></div>
   <label><input id="show-keys" type="checkbox" checked>Show key presses</label>
   <label><input id="show-goal-speed" type="checkbox" checked>Show goal speed (km/h)</label>
+  <label><input id="uncapped-ball" type="checkbox" disabled>Disable ball speed limit (Solo Practice only)</label>
   <label><input id="save-replay" data-arena-version="2.4.0" data-controller="2de092bd554ddfd15e974ef952f806886f1da4ab957f147a3a121bf271f0f599" type="checkbox">Record replay</label>
   <label id="earl-setting" hidden><input id="earl-greedy" type="checkbox">Greedy (EARL)</label>
   <label id="kickoff-setting" hidden><input id="experimental-kickoffs" type="checkbox" checked> Experimental kickoffs (Auto, v5.6.0, v5.7.0 and v5.8.0 duels)</label>
@@ -10249,8 +10250,7 @@ Box2D.postDefs = [];
          if (b.GetType() == b2Body.b2_staticBody) continue;
          var translationX = step.dt * b.m_linearVelocity.x;
          var translationY = step.dt * b.m_linearVelocity.y;
-         if ((translationX * translationX + translationY * translationY) > b2Settings.b2_maxTranslationSquared) {
-            onBallContact?.beforeLimit?.(b);
+         if ((translationX * translationX + translationY * translationY) > b2Settings.b2_maxTranslationSquared && !onBallContact?.skipLimit?.(b)) {
             b.m_linearVelocity.Normalize();
             b.m_linearVelocity.x *= b2Settings.b2_maxTranslation * step.inv_dt;
             b.m_linearVelocity.y *= b2Settings.b2_maxTranslation * step.inv_dt;
@@ -10341,8 +10341,7 @@ Box2D.postDefs = [];
          if (b.GetType() == b2Body.b2_staticBody) continue;
          var translationX = subStep.dt * b.m_linearVelocity.x;
          var translationY = subStep.dt * b.m_linearVelocity.y;
-         if ((translationX * translationX + translationY * translationY) > b2Settings.b2_maxTranslationSquared) {
-            onBallContact?.beforeLimit?.(b);
+         if ((translationX * translationX + translationY * translationY) > b2Settings.b2_maxTranslationSquared && !onBallContact?.skipLimit?.(b)) {
             b.m_linearVelocity.Normalize();
             b.m_linearVelocity.x *= b2Settings.b2_maxTranslation * subStep.inv_dt;
             b.m_linearVelocity.y *= b2Settings.b2_maxTranslation * subStep.inv_dt;
@@ -18146,7 +18145,6 @@ function makeNativeSimulator(prepareForecast) {
             if(other?.type==='disc') touches|=g.state.players[other.arrayID]?.team===2?1:2;
             if(other?.type==='phys' && other.arrayID===stadiumId) g.lastBoardTick=g.state.rl+1;
             const fixture=b.GetUserData();
-            if(!fixture?.capzone && !a.IsSensor() && !b.IsSensor())g.unlimitedShotMps=0;
             // Only the four vertical end-wall fixtures on the supplied map.
             if(other?.type==='phys' && other.arrayID===stadiumId){
                 if(fixture.arrayID===4 || fixture.arrayID===5)g.backboardSide=1;
@@ -18154,12 +18152,9 @@ function makeNativeSimulator(prepareForecast) {
             }
             if(fixture?.capzone) goalZone=fixture.capType===2?1:fixture.capType===3?-1:0;
         };
-        onBallContact.beforeLimit=body=>{
+        if(g.solo && g.uncappedBall)onBallContact.skipLimit=body=>{
             const data=body.GetUserData();
-            if(data?.type!=='phys'||data.arrayID!==ballId)return;
-            const v=body.m_linearVelocity;
-            // Gravity can trigger another limit on the next tick of the same flight.
-            g.unlimitedShotMps=Math.max(g.unlimitedShotMps||0,Math.hypot(v.x,v.y));
+            return data?.type==='phys' && data.arrayID===ballId;
         };
         try {g.state=runner.step(g.state,inputs,null,30,settings,1);}
         finally {onBallContact=null;}
@@ -20933,6 +20928,23 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     const countdown=el('kickoff-countdown'),seconds=el('kickoff-seconds');
     if(countdown)canvas.after?.(countdown);
     const speedKey='bonk.showGoalSpeed';
+    const uncapped=el('uncapped-ball'),uncappedKey='bonk.uncappedBall';
+    let uncappedPreference=false;
+    function syncBallLimit(){
+        if(!uncapped)return;
+        uncapped.disabled=!game.solo;
+        uncapped.checked=uncappedPreference && game.solo;
+        if(game.solo)game.uncappedBall=uncapped.checked;
+    }
+    if(uncapped){
+        try{uncappedPreference=localStorage.getItem(uncappedKey)==='on';}catch{}
+        uncapped.onchange=()=>{
+            if(!game.solo){syncBallLimit();return;}
+            uncappedPreference=uncapped.checked;
+            syncBallLimit();
+            try{localStorage.setItem(uncappedKey,uncappedPreference?'on':'off');}catch{}
+        };
+    }
     let scoredGoal=false;
     if(speedBanner && showSpeed){
         canvas.after?.(speedBanner);
@@ -20944,10 +20956,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     }
     function showGoal(team){
         if(!speedBanner||!showSpeed)return;
-        // Use the uncapped strike for a limited shot that reached the net
-        // uninterrupted. Ordinary goals use the sensor tick as before.
+        // Use actual post-solver speed on the scoring tick in both modes.
         const {vx,vy}=game.ball;
-        const kmh=(game.unlimitedShotMps||Math.hypot(vx,vy)*60/field.ppm)*3.6;
+        const kmh=Math.hypot(vx,vy)*60/field.ppm*3.6;
         el('goal-kmh').textContent=String(Math.round(kmh*0.70));
         el('goal-scorer').textContent=message;
         speedBanner.dataset.team=team;
@@ -20985,6 +20996,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         }
         game=sim.kickoff(humanMatch?standardSeed:Math.random,matchMode==='solo',keeper?{side:keeper,field}:null,
             slots.length>2?sides:null);
+        syncBallLimit();
         if(game.entities){
             // The map has only two spawn points per team. Place extra players
             // separately, including during the countdown and after each goal.

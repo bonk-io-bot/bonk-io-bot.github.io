@@ -6,7 +6,9 @@ Both teams start on **Auto**. Auto uses v5.8.0 1.4B for 1v1 and v5.8.1 150M for 
 
 Use **Reset** or press **R** to restart the kickoff with the same score and players. **New match** clears the score.
 
-**Settings → Show goal speed (km/h)** shows 70% of the measured speed, rounded to the nearest km/h. For shots that exceed the physics limit, the display uses the speed before the limit takes effect. A deflection or bounce resets that reading. Other goals use the speed at the goal line. It’s on by default, and your browser remembers your choice. The kickoff countdown appears in the same spot even when goal speed is off.
+**Settings → Show goal speed (km/h)** shows 70% of the actual ball speed on the scoring tick, rounded to the nearest km/h. It’s on by default, and your browser remembers your choice. The kickoff countdown appears in the same spot even when goal speed is off.
+
+Choose **Off · Solo practice** on Red, then open **Settings** and check **Disable ball speed limit** to let the ball travel faster than 60 m/s. This option starts off and is remembered only for Solo Practice. Matches, skill tests, training packs and player speeds keep their normal limits.
 
 Human vs bot matches, including skill tests, use fixed starts. The bot chooses its highest-rated move for the first 75 playable ticks, then resumes its usual settings. Bot vs bot kickoffs still vary.
 
