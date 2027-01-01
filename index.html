@@ -285,6 +285,11 @@ main.testing .league-nav{margin-bottom:12px}
 #score output{text-align:center;min-width:1.3em}
 #red{color:var(--red)}#blue{color:var(--blue)}
 main>.input-stage{position:relative;display:block}
+#goal-speed{position:absolute;top:12%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;background:#101922ed;border:1px solid #ffffff38;border-radius:12px;padding:.55em 1em;box-shadow:0 4px 16px #0003;font-size:clamp(14px,1.5vw,20px);color:#c7d7e2}
+#goal-scorer{font-size:.85em;text-transform:uppercase;font-weight:750;letter-spacing:.06em;color:var(--mint);padding-right:.85em;margin-right:.85em;border-right:1px solid #ffffff45}
+#goal-speed[data-team="red"] span{color:var(--red)}
+#goal-speed[data-team="blue"] span{color:var(--blue)}
+#goal-kmh{font-size:1.45em;color:white;vertical-align:-.06em}
 main>.input-stage #arena{width:var(--pitch);max-width:100%;box-sizing:border-box;border:0;border-radius:12px;box-shadow:0 0 0 1px #3e5263,0 12px 32px #050b111f}
 main>.input-stage>.key-side{position:absolute;top:50%;transform:translateY(-50%);gap:12px;width:114px;justify-content:center}
 main>.input-stage>.key-red{right:calc(50% + var(--pitch)/2 + 18px)}
@@ -612,6 +617,7 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
   </div>
 </div>
 <canvas width="1022" height="700" id="arena" aria-label="Soccer arena with red on the left and blue on the right"></canvas>
+<output id="goal-speed" hidden><span id="goal-scorer"></span><strong id="goal-kmh"></strong> km/h</output>
 <footer class="match-bar">
   <div class="match-status"><output id="round"></output><p id="help"></p></div>
   <button id="pause">Pause</button>
@@ -628,6 +634,7 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
 <dialog id="match-settings" aria-labelledby="settings-title">
   <div class="settings-title"><h2 id="settings-title">Match settings</h2><button id="settings-close" aria-label="Close settings">×</button></div>
   <label><input id="show-keys" type="checkbox" checked>Show key presses</label>
+  <label><input id="show-goal-speed" type="checkbox" checked>Show goal speed (km/h)</label>
   <label><input id="save-replay" data-arena-version="2.4.0" data-controller="2de092bd554ddfd15e974ef952f806886f1da4ab957f147a3a121bf271f0f599" type="checkbox">Record replay</label>
   <label id="earl-setting" hidden><input id="earl-greedy" type="checkbox">Greedy (EARL)</label>
   <label id="kickoff-setting" hidden><input id="experimental-kickoffs" type="checkbox" checked> Experimental kickoffs (Auto, v5.6.0, v5.7.0 and v5.8.0 duels)</label>
@@ -18148,6 +18155,7 @@ function makeNativeSimulator(prepareForecast) {
         g.bothTouched=touches===3;
         if(touches) g.lastTouch=g.touched;
         if(g.solo)g.soloGoal=goalZone;
+        g.goalZone=goalZone;
         // A simultaneous red/blue touch has no unique owner. A knockout away
         // from a goal sensor also carries no own-goal penalty.
         if(goalZone && g.state.scores[goalZone===1?2:3] && g.lastTouch===-goalZone)
@@ -20909,6 +20917,28 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     let starts,decisionClocks=[];
     const criticalPlays=el('critical-plays');
     const settings=el('match-settings');
+    const speedBanner=el('goal-speed'),showSpeed=el('show-goal-speed');
+    const speedKey='bonk.showGoalSpeed';
+    let scoredGoal=false;
+    if(speedBanner && showSpeed){
+        canvas.after?.(speedBanner);
+        try{showSpeed.checked=localStorage.getItem(speedKey)!=='off';}catch{}
+        showSpeed.onchange=()=>{
+            speedBanner.hidden=!scoredGoal||!showSpeed.checked;
+            try{localStorage.setItem(speedKey,showSpeed.checked?'on':'off');}catch{}
+        };
+    }
+    function showGoal(team){
+        if(!speedBanner||!showSpeed)return;
+        // Capture the sensor tick before the ball travels through the net.
+        // The native adapter reports velocity in pixels per 1/60 second.
+        const {vx,vy}=game.ball;
+        el('goal-kmh').textContent=String(Math.round(Math.hypot(vx,vy)*60/field.ppm*3.6));
+        el('goal-scorer').textContent=message;
+        speedBanner.dataset.team=team;
+        scoredGoal=true;
+        speedBanner.hidden=!showSpeed.checked;
+    }
     if(settings?.showModal){
         el('match-options').onclick=()=>{clearKeys();last=null;settings.showModal();};
         el('settings-close').onclick=el('settings-done').onclick=()=>settings.close();
@@ -20926,6 +20956,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     const standardSeed=()=>.5;
     let humanMatch=false;
     function kickoff() {
+        scoredGoal=false;
+        if(speedBanner)speedBanner.hidden=true;
         previousPose=null;
         keyDisplay?.clear();
         roundNumber++;roundTick=0;
@@ -21133,6 +21165,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             const dy=Math.max(0,Math.abs(game.ball.y-field.goalY)-field.goalHalfHeight);
             if(Math.hypot(dx,dy)<=field.ballRadius){
                 message='Goal';wait=24;
+                showGoal('solo');
             }else if(!game.blue.alive || x>365+field.ballRadius || game.state.fte>=0){
                 message='Resetting practice';wait=24;
             }
@@ -21156,6 +21189,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         if(goal){
             wins[goal===1?0:1]++;el('red').value=wins[0];el('blue').value=wins[1];
             message=goal===1?'Red scores':'Blue scores';wait=Math.max(1,game.state.fte);
+            if(game.goalZone===goal)showGoal(goal===1?'red':'blue');
         }
         if(!goal&&game.entities?.some(p=>!p)){message='Resetting teams';wait=24;}
         recorder?.tick(game,actions[0],actions[1],wins,goal?{scorer:goal===1?'red':'blue',ownGoal:game.ownGoal}:null,actions);

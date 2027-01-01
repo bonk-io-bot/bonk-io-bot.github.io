@@ -6,6 +6,8 @@ Both teams start on **Auto**. Auto uses v5.8.0 1.4B for 1v1 and v5.8.0 1.5B for 
 
 Use **Reset** or press **R** to restart the kickoff with the same score and players. **New match** clears the score.
 
+**Settings → Show goal speed (km/h)** displays the ball’s speed when it enters the goal. It’s on by default, and your browser remembers your choice.
+
 Human vs bot matches, including skill tests, use fixed starts. The bot chooses its highest-rated move for the first 75 playable ticks, then resumes its usual settings. Bot vs bot kickoffs still vary.
 
 [Play v5.8.0 1.4B](https://bonk-io-bot.github.io/#v5.8.0-1400M), [1.5B](https://bonk-io-bot.github.io/#v5.8.0-1500M), or [v5.6.0 4.9B](https://bonk-io-bot.github.io/#v5.6.0-4900M) for aerial play. For ground play, try [v5.7.0 775M](https://bonk-io-bot.github.io/#v5.7.0-775M) or [425M](https://bonk-io-bot.github.io/#v5.7.0-425M). Each link opens a mirror match. Select **Human** on either side to play against that bot.
