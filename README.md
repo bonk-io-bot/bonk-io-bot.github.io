@@ -8,7 +8,7 @@ Use **Reset** or press **R** to restart the kickoff with the same score and play
 
 Human vs bot matches, including skill tests, use fixed starts. The bot chooses its highest-rated move for the first 75 playable ticks, then resumes its usual settings. Bot vs bot kickoffs still vary.
 
-[Play v5.8.0 1.5B](https://bonk-io-bot.github.io/#v5.8.0-1500M) or [v5.6.0 4.9B](https://bonk-io-bot.github.io/#v5.6.0-4900M) for aerial play. For ground play, try [v5.7.0 775M](https://bonk-io-bot.github.io/#v5.7.0-775M) or [425M](https://bonk-io-bot.github.io/#v5.7.0-425M). Each link opens a mirror match. Select **Human** on either side to play against that bot.
+[Play v5.8.0 1.4B](https://bonk-io-bot.github.io/#v5.8.0-1400M), [1.5B](https://bonk-io-bot.github.io/#v5.8.0-1500M), or [v5.6.0 4.9B](https://bonk-io-bot.github.io/#v5.6.0-4900M) for aerial play. For ground play, try [v5.7.0 775M](https://bonk-io-bot.github.io/#v5.7.0-775M) or [425M](https://bonk-io-bot.github.io/#v5.7.0-425M). Each link opens a mirror match. Select **Human** on either side to play against that bot.
 
 Use **Skill test** to estimate your rating, **Drills** to practice specific plays, **Training packs** to try [Medium](https://bonk-io-bot.github.io/#medium) (10 shots), [Impossible](https://bonk-io-bot.github.io/#impossible) (3 shots), or make your own pack, or **Watch replay** to open a recording locally.
 
