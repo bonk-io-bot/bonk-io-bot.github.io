@@ -59,6 +59,7 @@ main.testing #watch-open{display:none}
 #watch-blue{color:#8cc7ff}
 #watch-score{font-size:1.18rem}
 #watch-canvas{width:min(calc(100% - 6px),max(230px,calc((96dvh - 295px) * 1.46)));border-radius:6px}
+#watch-dialog .input-stage{position:relative}
 #watch-timeline{min-height:40px;font-size:.86rem;color:#c8d8e1}
 #watch-seek{cursor:pointer}
 #watch-tools{flex-wrap:wrap}
@@ -85,7 +86,7 @@ main.testing #watch-open{display:none}
 
 /* Keep controls outside the pitch, with one pad per player. */
 .input-stage{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;container-type:inline-size}
-.input-stage canvas{grid-column:1/-1;grid-row:2;max-width:calc(100% - 6px)}
+.input-stage canvas,.input-stage output{grid-column:1/-1;grid-row:2;max-width:calc(100% - 6px)}
 .key-side{display:grid;gap:5px;justify-content:start}
 .key-blue{--key:#8ccaff;justify-content:end;grid-column:2}
 .key-red{--key:#ff9c89;grid-column:1}
@@ -104,7 +105,7 @@ main.testing #watch-open{display:none}
 @media (min-height:640px){
     @container (min-width:calc(93.44vh + 284px)){
         .input-stage>*{grid-row:1}
-        .input-stage canvas{grid-column:1/-1;grid-row:1}
+        .input-stage canvas,.input-stage output{grid-column:1/-1;grid-row:1}
         .key-side{gap:10px}
         .key-side .key-pad{display:grid;grid-template-columns:repeat(3,32px);gap:4px;padding:7px;
             background:#1c2933;border:1px solid #425564;border-radius:9px}
@@ -466,6 +467,7 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
             <span id="watch-red"></span><strong id="watch-score"></strong><span id="watch-blue"></span>
         </div>
         <canvas id="watch-canvas" width="1022" height="700" aria-label="Recorded game"></canvas>
+        <output class="match-banner" id="watch-goal" hidden><span id="watch-scorer"></span> <strong id="watch-kmh"></strong> km/h</output>
         <div class="watch-row" id="watch-timeline">
             <span id="watch-current"></span>
             <input type="range" min="0" step="1" value="0" id="watch-seek" aria-label="Replay position">
@@ -19968,7 +19970,7 @@ function inputDisplay(canvas){
 
 // Only consume the recorded snapshots. Imported physics and controller data
 // never enter the live simulator, the recorder or the skill test.
-function replayGames(data,mapId){
+function replayGames(data,mapId,ppm){
     const parts=data?.format==='bonk-arena-replay-bundle'?data.replays:[data];
     const requireValid=ok=>{if(!ok)throw Error('Invalid or incomplete replay');};
     requireValid(Array.isArray(parts)&&parts.length);
@@ -20001,15 +20003,32 @@ function replayGames(data,mapId){
         game.after=scores(part.scoreAfter)?part.scoreAfter:game.before;
         game.result=part.outcome?.scorer==='red'?'Red scores':part.outcome?.scorer==='blue'?'Blue scores':
             part.outcome?.goalAt?'Goal':part.end==='time-limit'?'Draw':'End of recording';
+        game.goalKmh=null;
+        const outcome=part.outcome;
+        if(outcome?.scorer==='red'||outcome?.scorer==='blue'||outcome?.goalAt){
+            // Explicit null marks a point awarded without a goal. Older files
+            // omit the property and retain velocity in their last frame.
+            const saved=outcome.goalKmh,ball=part.frames.at(-1).ball;
+            if(saved===undefined)game.goalKmh=goalSpeedKmh(ball[2],ball[3],ppm);
+            else if(Number.isSafeInteger(saved)&&saved>=0)game.goalKmh=saved;
+        }
         last=part;
     }
     return games;
 }
 
+// Record the same post-solver reading as the live banner. Native velocity is
+// measured per 1/60 second, independent of replay rate and playback speed.
+function goalSpeedKmh(vx,vy,ppm){
+    if(!Number.isFinite(vx)||!Number.isFinite(vy)||!Number.isFinite(ppm)||ppm<=0)return null;
+    const kmh=Math.round(Math.hypot(vx,vy)*60/ppm*3.6*0.70);
+    return Number.isSafeInteger(kmh)?kmh:null;
+}
+
 // Parse once off the UI thread. Transfer only numeric snapshots and labels,
 // avoiding a structured clone of every nested recording and physics object.
-function packReplays(text,mapId){
-    return replayGames(JSON.parse(text),mapId).map(game=>{
+function packReplays(text,mapId,ppm){
+    return replayGames(JSON.parse(text),mapId,ppm).map(game=>{
         const {frames,...meta}=game;
         const stride=3+4*game.sides.length;
         const data=new Float64Array(stride*frames.length);
@@ -20037,13 +20056,13 @@ function replayLoader(){
         cancel?.();
         cancel=null;
     }
-    async function read(file,mapId){
+    async function read(file,mapId,ppm){
         stop();
-        if(typeof Worker!=='function')return packReplays(await file.text(),mapId);
-        const code=[inputMask,replayGames,packReplays].join('\n')+`
-            onmessage=async({data:{file,mapId}})=>{
+        if(typeof Worker!=='function')return packReplays(await file.text(),mapId,ppm);
+        const code=[inputMask,goalSpeedKmh,replayGames,packReplays].join('\n')+`
+            onmessage=async({data:{file,mapId,ppm}})=>{
                 try{
-                    const games=packReplays(await file.text(),mapId);
+                    const games=packReplays(await file.text(),mapId,ppm);
                     postMessage(games,games.map(g=>g.data.buffer));
                 }catch{postMessage(null);}
             };`;
@@ -20051,7 +20070,7 @@ function replayLoader(){
         try{
             worker=new Worker(url);
         }catch{
-            return packReplays(await file.text(),mapId);
+            return packReplays(await file.text(),mapId,ppm);
         }finally{URL.revokeObjectURL(url);}
         const current=worker;
         try{
@@ -20059,7 +20078,7 @@ function replayLoader(){
                 cancel=()=>resolve(null);
                 current.onmessage=e=>resolve(e.data);
                 current.onerror=reject;
-                current.postMessage({file,mapId});
+                current.postMessage({file,mapId,ppm});
             });
             if(!result)throw Error('Replay unavailable');
             return result;
@@ -20074,6 +20093,8 @@ function installReplayViewer(el,model,paint,freeze){
     const node=id=>el('watch-'+id);
     const dialog=node('dialog'),file=node('file'),menu=node('game'),seek=node('seek');
     const canvas=node('canvas'),ctx=canvas.getContext('2d'),keys=inputDisplay(canvas);
+    const goal=node('goal');
+    canvas.after?.(goal);
     const loader=replayLoader(),speed=node('speed'),current=node('current'),state=node('state');
     let games=[],index=0,frame=0,playing=false,last=null,elapsed=0,request=0,scene;
     document.addEventListener?.('visibilitychange',()=>{last=null;});
@@ -20113,6 +20134,11 @@ function installReplayViewer(el,model,paint,freeze){
         node('back').disabled=frame===0;
         node('forward').disabled=frame===end;
         state.textContent=frame===end?g.result:'Frame '+(frame+1)+' / '+(end+1);
+        goal.hidden=frame!==end||g.goalKmh==null;
+        if(!goal.hidden){
+            node('scorer').textContent=g.result;
+            node('kmh').textContent=String(g.goalKmh);
+        }
     }
     function play(on){
         playing=on;last=null;elapsed=0;
@@ -20162,11 +20188,14 @@ function installReplayViewer(el,model,paint,freeze){
         node('error').hidden=true;
         node('choose').textContent='Loading…';
         try{
-            const loaded=await loader.read(input,model.mapId);
+            const loaded=await loader.read(input,model.mapId,model.field.ppm);
             if(id!==request)return;
             games=loaded;
             menu.replaceChildren();
-            games.forEach((g,i)=>menu.appendChild(new Option('Game '+(i+1)+' of '+games.length+' · '+time((g.count-1)/g.hz),String(i))));
+            games.forEach((g,i)=>{
+                const speedLabel=g.goalKmh==null?'':' · '+g.goalKmh+' km/h';
+                menu.appendChild(new Option('Game '+(i+1)+' of '+games.length+' · '+time((g.count-1)/g.hz)+speedLabel,String(i)));
+            });
             node('name').textContent=input.name;
             node('intro').hidden=true;
             node('player').hidden=false;
@@ -21129,15 +21158,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         };
     }
     function showGoal(team){
-        if(!speedBanner||!showSpeed)return;
-        // Use actual post-solver speed on the scoring tick in both modes.
         const {vx,vy}=game.ball;
-        const kmh=Math.hypot(vx,vy)*60/field.ppm*3.6;
-        el('goal-kmh').textContent=String(Math.round(kmh*0.70));
+        const kmh=goalSpeedKmh(vx,vy,field.ppm);
+        if(!speedBanner||!showSpeed)return kmh;
+        el('goal-kmh').textContent=String(kmh);
         el('goal-scorer').textContent=message;
         speedBanner.dataset.team=team;
         scoredGoal=true;
         speedBanner.hidden=!showSpeed.checked;
+        return kmh;
     }
     if(settings?.showModal){
         el('match-options').onclick=()=>{clearKeys();last=null;settings.showModal();};
@@ -21355,6 +21384,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         }
         if(recorder?.enabled) recorder.begin(game,matchMode,matchNumber,roundNumber,roundTick,wins,replayTeams);
         roundTick++;
+        let goalKmh=null;
         if(game.solo){
             const blue=input();
             keyDisplay?.show(1,inputMask(blue.x,blue.y,blue.heavy));
@@ -21366,12 +21396,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             const dy=Math.max(0,Math.abs(game.ball.y-field.goalY)-field.goalHalfHeight);
             if(Math.hypot(dx,dy)<=field.ballRadius){
                 message='Goal';wait=24;
-                showGoal('solo');
+                goalKmh=showGoal('solo');
             }else if(!game.blue.alive || x>365+field.ballRadius || game.state.fte>=0){
                 message='Resetting practice';wait=24;
             }
             recorder?.tick(game,undefined,blue,wins,wait ? (message==='Goal' ?
-                {goalAt:game.ball.x<0?'left':'right'} : {reset:true}) : null);
+                {goalAt:game.ball.x<0?'left':'right',goalKmh} : {reset:true}) : null);
             return;
         }
         const players=game.entities??(universal?
@@ -21390,10 +21420,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         if(goal){
             wins[goal===1?0:1]++;el('red').value=wins[0];el('blue').value=wins[1];
             message=goal===1?'Red scores':'Blue scores';wait=Math.max(1,game.state.fte);
-            if(game.goalZone===goal)showGoal(goal===1?'red':'blue');
+            if(game.goalZone===goal)goalKmh=showGoal(goal===1?'red':'blue');
         }
         if(!goal&&game.entities?.some(p=>!p)){message='Resetting teams';wait=24;}
-        recorder?.tick(game,actions[0],actions[1],wins,goal?{scorer:goal===1?'red':'blue',ownGoal:game.ownGoal}:null,actions);
+        recorder?.tick(game,actions[0],actions[1],wins,goal?{scorer:goal===1?'red':'blue',ownGoal:game.ownGoal,goalKmh}:null,actions);
         if(skillRound && skill.tick(goal,activeTicks)){
             running=false;
             clearKeys();
