@@ -395,6 +395,111 @@ main:fullscreen .match-bar{order:2;margin-top:8px;width:min(calc(100% - 28px),ma
  main:fullscreen .match-bar button{flex:1}
 }
 [hidden]{display:none!important}
+/* Player names use installed Futura PT Medium (fptmed.otf) first.
+   Offline fallback: Jost Medium, subset for Red, Blue, You, P1–P2 and 1–3.
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+*/
+@font-face{
+    font-family:futurept_medium;
+    font-style:normal;
+    font-weight:500;
+    font-display:swap;
+    src:local("Futura PT Medium"),local("FuturaPT-Medium"),local("FuturaPTMedium"),local("futurept_medium"),
+        url(data:font/woff2;base64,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) format("woff2");
+}
 </style></head><body><main>
 <header class="league-nav">
   <h1>
@@ -21621,40 +21726,41 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         }
         return {left,top,right,bottom};
     }
-    function paintTag(ctx,text,side,x,y){
-        ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.lineJoin='round';ctx.lineWidth=2.5;ctx.strokeStyle='#17212e';
-        ctx.strokeText(text,x,y);
-        ctx.fillStyle=text==='You'?'#fff':side===1?'#ffb7ae':'#a6d9ff';
+    const tagFont='500 11px futurept_medium, "Futura PT", sans-serif';
+    function paintTag(ctx,text,scale,x,y){
+        ctx.font=tagFont;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,0.3)';
+        // Canvas shadow offsets are measured in device pixels, outside the transform.
+        ctx.shadowOffsetX=ctx.shadowOffsetY=3*Math.SQRT1_2*scale;
         ctx.fillText(text,x,y);
     }
     function drawTag(ctx,scale,tag){
-        const {text,side,x,y}=tag,key=side+':'+text;
-        if(artwork&&!artwork.tags.has(key)){
-            const sprite=new OffscreenCanvas(Math.ceil(42*scale),Math.ceil(16*scale));
+        const {text,x,y}=tag;
+        if(artwork&&!artwork.tags.has(text)){
+            const sprite=new OffscreenCanvas(Math.ceil(42*scale),Math.ceil(18*scale));
             const pen=sprite.getContext('2d');
             if(pen){
                 pen.setTransform(scale,0,0,scale,sprite.width/2,sprite.height/2);
-                paintTag(pen,text,side,0,0);
-                artwork.tags.set(key,sprite);
+                paintTag(pen,text,scale,0,0);
+                artwork.tags.set(text,sprite);
             }
         }
-        const sprite=artwork?.tags.get(key);
+        const sprite=artwork?.tags.get(text);
         if(sprite)ctx.drawImage(sprite,x-sprite.width/(2*scale),y-sprite.height/(2*scale),
             sprite.width/scale,sprite.height/scale);
-        else paintTag(ctx,text,side,x,y);
+        else paintTag(ctx,text,scale,x,y);
     }
     // Stacked kickoff slots share coordinates. Put their tags on opposite
     // sides and keep them clear of the other discs as they split apart.
-    function placeTag(disc,text,side,players,tags){
+    function placeTag(disc,text,players,tags){
         const x=Math.max(-343,Math.min(343,disc.x));
         for(let lane=0;lane<7;lane++)for(const sign of [1,-1]){
             const y=disc.y+sign*(disc.r+9+lane*14);
             if(Math.abs(y)>241||tags.some(t=>Math.abs(t.x-x)<40&&Math.abs(t.y-y)<14))continue;
             if(players.some(p=>p?.alive&&Math.abs(p.x-x)<p.r+17&&Math.abs(p.y-y)<p.r+7))continue;
-            return {x,y,text,side};
+            return {x,y,text};
         }
-        return {x,y:disc.y+(disc.y>0?-20:20),text,side};
+        return {x,y:disc.y+(disc.y>0?-20:20),text};
     }
     // The simulator replaces each pose on tick. Keep those coordinates separate
     // from the displayed ones so interpolating never alters a decision or replay.
@@ -21739,7 +21845,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         const tags=live?(game.tags=[]):null;
         for(const [i,disc] of players.entries()){
             if(!disc?.alive)continue;
-            if(live)tags.push(placeTag(disc,game.solo?'You':slots[i].tag,sides[i],players,tags));
+            if(live)tags.push(placeTag(disc,game.solo?'You':slots[i].tag,players,tags));
             ctx.save();ctx.translate(disc.x,disc.y);
             const sprite=artwork&&discSprite(artwork,scale,disc,sides[i]);
             if(sprite)ctx.drawImage(sprite,-sprite.width/(2*scale),-sprite.width/(2*scale),
@@ -21929,6 +22035,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
         }
     }else mode.onchange=()=>{mode.blur();newMatch();};
     newMatch();requestAnimationFrame(frame);
+    // The first frame may cache system-font sprites before the face loads.
+    document.fonts?.load(tagFont,'Red 1 Blue 2 You P1').then(()=>{
+        artwork?.tags.clear();
+        drawnState=null;
+        draw(drawnFraction??1);
+    }).catch(()=>{});
     const packId=location.hash.slice(1);
     const packLink=typeof premadePacks!=='undefined'&&Object.hasOwn(premadePacks,packId);
     if(maker&&(packId==='packs'||packLink)){
