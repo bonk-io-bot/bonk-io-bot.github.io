@@ -21632,25 +21632,31 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     const tagFont='500 11px futurept_medium, "Futura PT", sans-serif';
     function paintTag(ctx,text,scale,x,y){
         ctx.font=tagFont;ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,0.3)';
-        // Canvas shadow offsets are measured in device pixels, outside the transform.
-        ctx.shadowOffsetX=ctx.shadowOffsetY=3*Math.SQRT1_2*scale;
+        ctx.textRendering='geometricPrecision';
+        ctx.fillStyle=ctx.strokeStyle='#d8d8d8';
+        ctx.shadowColor='rgba(0,0,0,0.3)';
+        ctx.shadowOffsetX=ctx.shadowOffsetY=.65*scale;
         ctx.fillText(text,x,y);
+        // Retain the medium strokes when the label is reduced to game size.
+        ctx.shadowColor='transparent';ctx.lineJoin='round';ctx.lineWidth=.24;
+        ctx.strokeText(text,x,y);
     }
     function drawTag(ctx,scale,tag){
-        const {text,x,y}=tag;
+        const {text}=tag,x=tag.x-.45,y=tag.y+.15;
+        // Only the tiny cached text textures need double resolution.
+        const density=2*scale;
         if(artwork&&!artwork.tags.has(text)){
-            const sprite=new OffscreenCanvas(Math.ceil(42*scale),Math.ceil(18*scale));
+            const sprite=new OffscreenCanvas(Math.ceil(54*density),Math.ceil(18*density));
             const pen=sprite.getContext('2d');
             if(pen){
-                pen.setTransform(scale,0,0,scale,sprite.width/2,sprite.height/2);
-                paintTag(pen,text,scale,0,0);
+                pen.setTransform(density,0,0,density,sprite.width/2,sprite.height/2);
+                paintTag(pen,text,density,0,0);
                 artwork.tags.set(text,sprite);
             }
         }
         const sprite=artwork?.tags.get(text);
-        if(sprite)ctx.drawImage(sprite,x-sprite.width/(2*scale),y-sprite.height/(2*scale),
-            sprite.width/scale,sprite.height/scale);
+        if(sprite)ctx.drawImage(sprite,x-sprite.width/(2*density),y-sprite.height/(2*density),
+            sprite.width/density,sprite.height/density);
         else paintTag(ctx,text,scale,x,y);
     }
     // Stacked kickoff slots share coordinates. Put their tags on opposite
@@ -21725,7 +21731,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
                 ctx.clearRect(x,y,w,h);
                 ctx.drawImage(artwork.pitch,x,y,w,h,x,y,w,h);
             }
-            for(const tag of previous.tags??[])restore(tag,20);
+            for(const tag of previous.tags??[])restore(tag,tag.text.length>6?27:20);
             restore(previous.ball,field.ballRadius);
             for(const p of previous.entities??[previous.red,previous.blue]){
                 if(p)restore(p,p.r);
