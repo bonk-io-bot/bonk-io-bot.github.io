@@ -21454,7 +21454,26 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
     }
     // A hidden tab can miss every frame until it becomes visible again.
     document.addEventListener?.('visibilitychange',()=>{last=null;clearKeys();});
+    function advanceTick(){
+        previousPose=pose(game);
+        step();
+        pending.clear();
+        clock-=tickMs;
+    }
+    // Keep the next simulation step off the paint path. Only prepare one
+    // pose, and only when the next refresh is expected to need it. The
+    // timestamp accumulator remains the sole clock, even after a late timer.
+    let queuedTick=null;
+    function prepareTick(stamp){
+        queuedTick=null;
+        if(last!==stamp||!running||document.hidden||settings?.open||makingPack||practicing||watching)return;
+        advanceTick();
+    }
     function frame(now) {
+        if(queuedTick!==null){
+            window.clearTimeout(queuedTick);
+            queuedTick=null;
+        }
         if(settings?.open){last=null;requestAnimationFrame(frame);return;}
         if(makingPack){
             maker.frame(now);
@@ -21471,25 +21490,25 @@ if(typeof module!=='undefined'&&module.exports)module.exports=TrainingPacks;
             requestAnimationFrame(frame);
             return;
         }
-        // Present a constant half-tick behind real time. Solve the next pose
-        // only once our display time crosses the last one. This avoids the
-        // alternating short and long steps of a variable one-frame lead.
+        // Present a constant half-tick behind real time. If a frame or
+        // timer was delayed, solve any outstanding poses before painting.
         const dt=tickMs;
+        let elapsed=0;
         if(last!==null && running && !document.hidden){
-            clock+=Math.max(0,Math.min(100,now-last));
-            // Allow for rounding of the browser's frame timestamps.
-            while(running&&clock>dt/2+.1){
-                previousPose=pose(game);
-                step();pending.clear();clock-=dt;
-            }
+            elapsed=Math.max(0,Math.min(100,now-last));
+            clock+=elapsed;
+            while(running&&clock>dt/2+.1)advanceTick();
         }
-        const fraction=previousPose?Math.min(1,.5+clock/dt):1;
+        const fraction=previousPose?Math.max(0,Math.min(1,.5+clock/dt)):1;
         if(game.entities && running && !wait && game.state!==drawnState &&
            !forecastQueued && window.requestIdleCallback && slots.some(t=>t.universal)){
             forecastQueued=true;
             window.requestIdleCallback(warmTeamForecast);
         }
         last=now;draw(fraction);requestAnimationFrame(frame);
+        if(running&&elapsed>0&&clock+Math.min(elapsed,dt/2)>dt/2+.1&&window.setTimeout){
+            queuedTick=window.setTimeout(prepareTick,0,now);
+        }
     }
     for(const type of ['keydown','keyup']) window.addEventListener(type,e=>{
         if(watching||practicing||makingPack||settings?.open||e.target?.id==='skill-side')return;
