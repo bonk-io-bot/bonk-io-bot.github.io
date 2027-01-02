@@ -2,7 +2,9 @@
 
 Open the GitHub Pages site or download `index.html` and open it in a browser. The first load downloads the arena and bot models together.
 
-Both teams start on **Auto**. Auto uses v5.8.0 1.4B for 1v1 and [v5.8.1 1B](https://bonk-io-bot.github.io/#v5.8.1-1000M) for all team matches, including uneven teams. You can still select v5.8.1 150M and v5.8.0 1.5B manually. Choose **Human** on either side to play against the bot. Use the arrow keys to move and **X** for Heavy. For two players on one keyboard, Red uses **WASD** and **left Shift** while Blue uses the **arrow keys** and **X**.
+Both teams start on **Auto**. Auto uses v5.8.0 1.5B for 1v1 and [v5.8.1 1B](https://bonk-io-bot.github.io/#v5.8.1-1000M) for all team matches, including uneven teams. You can still select v5.8.1 150M and v5.8.0 1.4B manually. Choose **Human** on either side to play against the bot. Use the arrow keys to move and **X** for Heavy. For two players on one keyboard, Red uses **WASD** and **left Shift** while Blue uses the **arrow keys** and **X**.
+
+In 3v3, two teammates share the front 2v2 kickoff spot and one starts at the back.
 
 Use **Reset** or press **R** to restart the kickoff with the same score and players. **New match** clears the score.
 
